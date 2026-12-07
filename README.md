@@ -3,11 +3,12 @@
 Aplicación React + Node. Instala Node.js LTS y ejecuta `INICIAR-WINDOWS.bat` (Windows) o `INICIAR-MAC.command` (Mac).
 Se abre en http://localhost:3000 · Panel: http://localhost:3000/admin
 **Primer acceso de una instalación nueva:** admin@lumi.com / admin1234; cambia la contraseña desde Cuenta.
-Desde el panel puedes crear manicuristas (cada una ve su agenda), editar servicios y precios, subir fotos y bloquear horarios.
+Desde el panel puedes crear manicuristas (cada una ve su agenda), editar nombre, duración, precio y estado de los servicios, subir o eliminar fotos y bloquear horarios. Los cambios del catálogo se muestran al volver a cargar el sitio.
 Para desarrollo, `npm run dev` inicia la API y Vite; abre la dirección que Vite muestra en la terminal.
 
 ## Qué incluye
 - Catálogo, galería y reserva online, con validación de horarios disponibles en el servidor.
+- WhatsApp con selector de país y prefijo automático (Colombia predeterminado), validación internacional del teléfono y nombres sin números.
 - Reglas: lunes a sábado, 9:00-18:00; almuerzo 13:00-14:00; anticipación mínima 2 horas y máximo 60 días. Zona horaria Colombia.
 - Panel con contraseñas protegidas con scrypt, sesión en cookie HttpOnly y límite de intentos.
 - Recuperación de contraseña por correo: enlace de un solo uso, válido durante 30 minutos.
