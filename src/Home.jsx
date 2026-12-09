@@ -23,8 +23,8 @@ export default function Home() {
   const mins = svcs.find(s => s.id === f.svc)?.minutes || 60;
   const ms = h => Date.parse(`${f.date}T${String(h).padStart(2, "0")}:00:00-05:00`);
   const free = h => {
-    const s = ms(h), e = s + mins * 6e4, m = h * 60;
-    if (new Date(ms(12)).getUTCDay() === 0 || s < Date.now() + 2 * 36e5 || m + mins > 1200 || m < 360 || (m < 840 && m + mins > 780)) return false;
+    const s = ms(h), e = s + 60 * 6e4, m = h * 60;
+    if (new Date(ms(12)).getUTCDay() === 0 || s < Date.now() + 2 * 36e5 || m + 60 > 1200 || m < 360 || (m < 840 && m + 60 > 780)) return false;
     return (f.tech ? techs.filter(t => t.id === f.tech) : techs).some(t => !busy.some(x => x.tech_id === t.id && x.s < e && x.e > s));
   };
   const book = async event => {
