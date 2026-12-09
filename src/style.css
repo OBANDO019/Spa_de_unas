@@ -204,7 +204,7 @@ label { display: block; color: var(--ink); font-size: .88rem; font-weight: 600; 
 .phone-input-group { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
 .phone-input-group select, .phone-input-group input { min-width: 0; }
 .optional { color: var(--muted); font-size: .78rem; font-weight: 400; }
-.booking-slots { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; margin: 0 0 15px; }
+.booking-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin: 0 0 15px; }
 .booking-slots button { padding: 7px 4px; font-size: .84rem; }
 .booking-slots button.selected { border-color: var(--wine); background: var(--wine); color: white; }
 .booking-slots button:disabled { background: #f1ede7; }
@@ -344,7 +344,6 @@ label { display: block; color: var(--ink); font-size: .88rem; font-weight: 600; 
   .booking-section { grid-template-columns: 1fr; gap: 25px; margin: 58px 0 40px; padding: 30px 18px; }
   .booking-hours { margin-top: 23px; }
   .booking-form { padding: 20px 16px 15px; }
-  .booking-slots { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .booking-fields { grid-template-columns: 1fr; gap: 0; }
   .location-section { grid-template-columns: 1fr; gap: 28px; margin-bottom: 40px; padding: 42px 0; }
   .map-card, .map-card iframe { min-height: 300px; height: 300px; }
