@@ -58,18 +58,25 @@ async function loadDb(){
   if(estefaChanged){
     db.users.filter(u=>String(u.name||"").trim().toLowerCase()==="estefa").forEach(u=>{u.role="admin"});
   }
-  let accountingChanged=estefaChanged;
+  let dataChanged=estefaChanged;
+  db.appointments.forEach(a=>{
+    const service=db.services.find(s=>s.id===a.service_id);
+    if(a.status!=="cancelled"&&service&&a.e-a.s===36e5&&service.minutes!==60){
+      a.e=a.s+service.minutes*6e4;
+      dataChanged=true;
+    }
+  });
   db.appointments.filter(a=>a.status==="completed").forEach(a=>{
     if(db.accounting.some(x=>x.appointment_id===a.id))return;
     const service=db.services.find(x=>x.id===a.service_id);
     if(!service)return;
     db.accounting.push({id:uid(),appointment_id:a.id,date:new Date(a.s-5*36e5).toISOString().slice(0,10),type:"income",amount:service.price,category:"Cita completada",description:`${service.name} - ${a.client_name}`,created:a.created||Date.now()});
-    accountingChanged=true;
+    dataChanged=true;
   });
   const validAccounting=db.accounting.filter(x=>x.appointment_id===undefined||db.appointments.some(a=>a.id===x.appointment_id&&a.status==="completed"));
-  if(validAccounting.length!==db.accounting.length)accountingChanged=true;
+  if(validAccounting.length!==db.accounting.length)dataChanged=true;
   db.accounting=validAccounting;
-  if(accountingChanged)await save();
+  if(dataChanged)await save();
 }
 async function storeImage(file,buffer,contentType){
   if(!supabase){fs.writeFileSync(path.join(UP,file),buffer);return"/uploads/"+file}
@@ -101,7 +108,7 @@ const resetUrl=token=>{const target=new URL(APP_URL);if(!["http:","https:"].incl
 function slotErr(s,mins){const n=Date.now();if(!(s>n+2*36e5&&s<n+60*864e5))return"Fecha no disponible (mínimo 2 horas de anticipación, máximo 60 días).";
   const b=bog(s),m=b.getUTCHours()*60+b.getUTCMinutes(),e=m+mins;
   if(b.getUTCDay()===0||m<360||e>1200||m%60||(m<840&&e>780))return"Horario fuera de atención (todos los días 6:00-20:00, almuerzo 13:00-14:00).";return null}
-const taken=(tid,s,e)=>db.appointments.some(a=>a.tech_id===tid&&a.status!=="cancelled"&&a.s<e&&a.s+36e5>s);
+const taken=(tid,s,e)=>db.appointments.some(a=>a.tech_id===tid&&a.status!=="cancelled"&&a.s<e&&a.e>s);
 const STAT=["pending","confirmed","completed","no_show","cancelled"];
 const num=(v,min,max)=>Number.isFinite(+v)&&+v>=min&&+v<=max;
 async function api(req,res,u){
@@ -114,7 +121,7 @@ async function api(req,res,u){
   if(m==="GET"&&p==="/api/gallery")return send(res,200,db.gallery);
   if(m==="GET"&&p==="/api/busy"){const d=u.searchParams.get("date")||"",s=Date.parse(d+"T00:00:00-05:00");
     if(!/^\d{4}-\d\d-\d\d$/.test(d)||isNaN(s))return bad("Fecha inválida");
-     return send(res,200,db.appointments.filter(a=>a.status!=="cancelled"&&a.s<s+864e5&&a.s+36e5>s).map(a=>({tech_id:a.tech_id,s:a.s,e:a.s+36e5})))}
+     return send(res,200,db.appointments.filter(a=>a.status!=="cancelled"&&a.s<s+864e5&&a.e>s).map(a=>({tech_id:a.tech_id,s:a.s,e:a.e})))}
   if(m==="POST"&&p==="/api/forgot-password"){
     if(limited("forgot"+ip,5,15*60e3))return bad("Demasiadas solicitudes. Intenta de nuevo más tarde.",429);
     const email=String(b.email||"").trim().toLowerCase();
@@ -163,9 +170,9 @@ async function api(req,res,u){
     const phone=parsedPhone.number;
     if(b.notes!==undefined&&b.notes!==null&&typeof b.notes!=="string")return bad("Las notas deben ser texto.");
     if(rawNotes.length>300)return bad("Las notas no pueden superar 300 caracteres.");
-    const err=slotErr(s,60);if(err)return bad(err);const e=s+36e5;
+    const err=slotErr(s,sv.minutes);if(err)return bad(err);const e=s+sv.minutes*6e4;
     const duplicate=db.appointments.find(a=>{
-      if(a.status==="cancelled"||a.service_id!==sv.id||a.s!==s||a.s+36e5!==e||!a.created)return false;
+      if(a.status==="cancelled"||a.service_id!==sv.id||a.s!==s||!a.created)return false;
       return a.created>Date.now()-10*60e3&&a.client_name===name&&a.client_phone===phone;
     });
     if(duplicate){
