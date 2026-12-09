@@ -164,6 +164,14 @@ async function api(req,res,u){
     if(b.notes!==undefined&&b.notes!==null&&typeof b.notes!=="string")return bad("Las notas deben ser texto.");
     if(rawNotes.length>300)return bad("Las notas no pueden superar 300 caracteres.");
     const err=slotErr(s,sv.minutes);if(err)return bad(err);const e=s+sv.minutes*6e4;
+    const duplicate=db.appointments.find(a=>{
+      if(a.status==="cancelled"||a.service_id!==sv.id||a.s!==s||a.e!==e||!a.created)return false;
+      return a.created>Date.now()-10*60e3&&a.client_name===name&&a.client_phone===phone;
+    });
+    if(duplicate){
+      const tech=db.techs.find(x=>x.id===duplicate.tech_id);
+      return send(res,200,{id:duplicate.id,tech:tech?.name||"Manicurista",service:sv.name});
+    }
     let t=b.tech_id?db.techs.find(x=>x.id===b.tech_id&&x.active):null;
     if(b.tech_id&&!t)return bad("Manicurista no válida");
     if(!t){const c=db.techs.filter(x=>x.active&&!taken(x.id,s,e));t=c[Math.floor(Math.random()*c.length)]}

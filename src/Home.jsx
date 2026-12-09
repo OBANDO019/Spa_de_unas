@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, cop } from "./api.js";
 import { getCountries, getCountryCallingCode, parsePhoneNumberFromString } from "libphonenumber-js";
 import logo from "./assets/daniela-ramirez-nails-logo-transparent.png";
@@ -15,6 +15,7 @@ export default function Home() {
   const [svcs, setS] = useState([]), [techs, setT] = useState([]), [gal, setG] = useState([]), [busy, setB] = useState([]), [cfg, setC] = useState({});
   const [phoneCountry, setPhoneCountry] = useState("CO");
   const [f, setF] = useState({ svc: "", tech: "", date: "", h: null, name: "", phone: "", notes: "" }), [msg, setMsg] = useState(null), [wait, setW] = useState(false), [errors, setErrors] = useState({});
+  const submitting = useRef(false);
   const set = (k, v) => { setF(p => ({ ...p, [k]: v })); setErrors(p => ({ ...p, [k]: "" })); setMsg(null); };
   useEffect(() => { api("/services").then(r => { setS(r); set("svc", r[0]?.id || ""); }); api("/techs").then(setT); api("/gallery").then(setG); api("/config").then(setC); }, []);
   const loadBusy = () => f.date && api("/busy?date=" + f.date).then(setB);
@@ -28,6 +29,7 @@ export default function Home() {
   };
   const book = async event => {
     event.preventDefault();
+    if (submitting.current) return;
     const name = f.name.trim(), parsedPhone = parsePhoneNumberFromString(f.phone.trim(), phoneCountry), phone = parsedPhone?.number || "", notes = f.notes.trim(), nextErrors = {};
     if (!svcs.some(s => s.id === f.svc)) nextErrors.svc = "Selecciona un servicio disponible.";
     if (f.tech && !techs.some(t => t.id === f.tech)) nextErrors.tech = "Selecciona una manicurista disponible.";
@@ -38,13 +40,18 @@ export default function Home() {
     if (notes.length > 300) nextErrors.notes = "Las notas no pueden superar 300 caracteres.";
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
+    submitting.current = true;
     setW(true); setMsg(null);
     try {
       const r = await api("/book", { method: "POST", body: { service_id: f.svc, tech_id: f.tech || null, start: new Date(ms(f.h)).toISOString(), name, phone, notes } });
       const txt = `Hola Daniela Ramirez Nails Art, soy ${name}. Reservé ${r.service} con ${r.tech} el ${f.date} a las ${f.h}:00.`;
       set("h", null); setMsg({ ok: 1, r, txt });
     } catch (e) { setMsg({ err: e.message }); }
-    setW(false); loadBusy();
+    finally {
+      submitting.current = false;
+      setW(false);
+      loadBusy();
+    }
   };
   return (<div className="home-page">
     <header className="site-header"><a className="brand brand-logo" href="/" aria-label="Daniela Ramirez Nails Art"><img src={logo} alt="Daniela Ramirez Nails Art" /></a><nav aria-label="Navegación principal"><a href="#servicios">Servicios</a>{gal.length > 0 && <a href="#galeria">Diseños</a>}<a href="#ubicacion">Ubicación</a></nav><div className="header-actions"><a className="team-access" href="/admin">Acceso al equipo</a><a className="header-booking" href="#reservar">Reservar <span>↗</span></a></div></header>
