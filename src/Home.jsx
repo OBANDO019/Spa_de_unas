@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { api, cop } from "./api.js";
 import { getCountries, getCountryCallingCode, parsePhoneNumberFromString } from "libphonenumber-js";
 import logo from "./assets/daniela-ramirez-nails-logo-transparent.png";
-const HRS = [6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20];
+const SLOT_MINUTES = Array.from({ length: 57 }, (_, i) => 360 + i * 15);
+const clock = minutes => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
 const ADDRESS = "Cl. 120 #49c 21, Pablovi, Medellín, Santa Cruz, Medellín, Antioquia, Colombia";
 const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(ADDRESS);
 const countryNames = new Intl.DisplayNames(["es"], { type: "region" });
@@ -21,10 +22,13 @@ export default function Home() {
   const loadBusy = () => f.date && api("/busy?date=" + f.date).then(setB);
   useEffect(() => { loadBusy(); }, [f.date]);
   const mins = svcs.find(s => s.id === f.svc)?.minutes || 60;
-  const ms = h => Date.parse(`${f.date}T${String(h).padStart(2, "0")}:00:00-05:00`);
-  const free = h => {
-    const s = ms(h), e = s + mins * 6e4, m = h * 60;
-    if (new Date(ms(12)).getUTCDay() === 0 || s < Date.now() + 2 * 36e5 || m + mins > 1200 || m < 360 || (m < 840 && m + mins > 780)) return false;
+  const ms = minutes => {
+    const hours = Math.floor(minutes / 60), minute = minutes % 60;
+    return Date.parse(`${f.date}T${String(hours).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00-05:00`);
+  };
+  const free = minutes => {
+    const s = ms(minutes), e = s + mins * 6e4;
+    if (new Date(ms(720)).getUTCDay() === 0 || s < Date.now() + 2 * 36e5 || minutes + mins > 1200 || minutes < 360 || (minutes < 840 && minutes + mins > 780)) return false;
     return (f.tech ? techs.filter(t => t.id === f.tech) : techs).some(t => !busy.some(x => x.tech_id === t.id && x.s < e && x.e > s));
   };
   const book = async event => {
@@ -44,7 +48,7 @@ export default function Home() {
     setW(true); setMsg(null);
     try {
       const r = await api("/book", { method: "POST", body: { service_id: f.svc, tech_id: f.tech || null, start: new Date(ms(f.h)).toISOString(), name, phone, notes } });
-      const txt = `Hola Daniela Ramirez Nails Art, soy ${name}. Reservé ${r.service} con ${r.tech} el ${f.date} a las ${f.h}:00.`;
+      const txt = `Hola Daniela Ramirez Nails Art, soy ${name}. Reservé ${r.service} con ${r.tech} el ${f.date} a las ${clock(f.h)}.`;
       set("h", null); setMsg({ ok: 1, r, txt });
     } catch (e) { setMsg({ err: e.message }); }
     finally {
@@ -75,9 +79,9 @@ export default function Home() {
       {errors.tech && <p className="field-error">{errors.tech}</p>}
       <label htmlFor="booking-date">Fecha</label><input id="booking-date" type="date" required aria-invalid={!!errors.date} value={f.date} min={new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10)} onChange={e => { set("date", e.target.value); set("h", null); }} />
       {errors.date && <p className="field-error">{errors.date}</p>}
-      {f.date && <div className="booking-slots" role="group" aria-label="Horarios disponibles" aria-invalid={!!errors.slot}>{HRS.map(h => <button type="button" key={h} className={f.h === h ? "selected" : ""} disabled={!free(h)} onClick={() => set("h", h)}>{h}:00</button>)}
+      {f.date && <div className="booking-slots" role="group" aria-label="Horarios disponibles cada 15 minutos" aria-invalid={!!errors.slot}><p className="form-note slots-caption">Elige una hora de inicio cada 15 minutos. La cita ocupa la duración del servicio y no puede cruzar el almuerzo ni el cierre.</p>{SLOT_MINUTES.map(minutes => <button type="button" key={minutes} className={f.h === minutes ? "selected" : ""} disabled={!free(minutes)} onClick={() => set("h", minutes)}>{clock(minutes)}</button>)}
         {errors.slot && <p className="field-error slot-error" role="alert">{errors.slot}</p>}
-        {HRS.every(h => !free(h)) && <p className="form-note">No hay horarios disponibles ese día. Prueba otra fecha o servicio.</p>}</div>}
+        {SLOT_MINUTES.every(minutes => !free(minutes)) && <p className="form-note">No hay horarios disponibles ese día. Prueba otra fecha o servicio.</p>}</div>}
       <div className="booking-fields"><div><label htmlFor="booking-name">Tu nombre</label><input id="booking-name" placeholder="¿Cómo te llamas?" required minLength={2} maxLength={80} autoComplete="name" aria-invalid={!!errors.name} aria-describedby={errors.name ? "booking-name-error" : undefined} value={f.name} onChange={e => set("name", e.target.value.replace(/[^\p{L}\p{M}\s.'’-]/gu, ""))} />
           {errors.name && <p className="field-error" id="booking-name-error">{errors.name}</p>}</div>
         <div><label htmlFor="booking-phone-country">WhatsApp</label><div className="phone-input-group">

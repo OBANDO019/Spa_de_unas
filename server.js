@@ -107,7 +107,7 @@ const smtpConfig=()=>{const host=String(process.env.SMTP_HOST||"").trim(),port=N
 const resetUrl=token=>{const target=new URL(APP_URL);if(!["http:","https:"].includes(target.protocol)||process.env.NODE_ENV==="production"&&target.protocol!=="https:")throw new Error("APP_URL debe ser una dirección HTTPS pública en producción.");return target.origin+"/reset-password?token="+encodeURIComponent(token)};
 function slotErr(s,mins){const n=Date.now();if(!(s>n+2*36e5&&s<n+60*864e5))return"Fecha no disponible (mínimo 2 horas de anticipación, máximo 60 días).";
   const b=bog(s),m=b.getUTCHours()*60+b.getUTCMinutes(),e=m+mins;
-  if(b.getUTCDay()===0||m<360||e>1200||m%60||(m<840&&e>780))return"Horario fuera de atención (todos los días 6:00-20:00, almuerzo 13:00-14:00).";return null}
+  if(b.getUTCDay()===0||m<360||e>1200||m%15||(m<840&&e>780))return"Horario fuera de atención o inicio no alineado a intervalos de 15 minutos.";return null}
 const taken=(tid,s,e)=>db.appointments.some(a=>a.tech_id===tid&&a.status!=="cancelled"&&a.s<e&&a.e>s);
 const STAT=["pending","confirmed","completed","no_show","cancelled"];
 const num=(v,min,max)=>Number.isFinite(+v)&&+v>=min&&+v<=max;
