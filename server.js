@@ -54,6 +54,18 @@ async function loadDb(){
   if(!db||!Array.isArray(db.users)||!Array.isArray(db.techs)||!Array.isArray(db.services)||!Array.isArray(db.appointments)||!Array.isArray(db.gallery))throw new Error("La estructura de datos no es válida.");
   if(!Array.isArray(db.accounting))db.accounting=[];
   if(!Array.isArray(db.password_resets))db.password_resets=[];
+  let accountingChanged=false;
+  db.appointments.filter(a=>a.status==="completed").forEach(a=>{
+    if(db.accounting.some(x=>x.appointment_id===a.id))return;
+    const service=db.services.find(x=>x.id===a.service_id);
+    if(!service)return;
+    db.accounting.push({id:uid(),appointment_id:a.id,date:new Date(a.s-5*36e5).toISOString().slice(0,10),type:"income",amount:service.price,category:"Cita completada",description:`${service.name} - ${a.client_name}`,created:a.created||Date.now()});
+    accountingChanged=true;
+  });
+  const validAccounting=db.accounting.filter(x=>x.appointment_id===undefined||db.appointments.some(a=>a.id===x.appointment_id&&a.status==="completed"));
+  if(validAccounting.length!==db.accounting.length)accountingChanged=true;
+  db.accounting=validAccounting;
+  if(accountingChanged)await save();
 }
 async function storeImage(file,buffer,contentType){
   if(!supabase){fs.writeFileSync(path.join(UP,file),buffer);return"/uploads/"+file}
@@ -172,8 +184,21 @@ async function api(req,res,u){
   let r;
   if((r=/^\/api\/appointments\/([\w-]+)$/.exec(p))){const a=db.appointments.find(x=>x.id===r[1]);
     if(!a)return bad("No existe",404);if(!can(a))return bad("Sin permiso",403);
-    if(m==="PATCH"){if(a.status==="blocked"||!STAT.includes(b.status))return bad("Estado inválido");a.status=b.status;await save();return send(res,200,a)}
-    if(m==="DELETE"){if(!admin&&a.status!=="blocked")return bad("Sin permiso",403);db.appointments=db.appointments.filter(x=>x!==a);await save();return send(res,200,{ok:true})}}
+    if(m==="PATCH"){
+      if(a.status==="blocked"||!STAT.includes(b.status))return bad("Estado inválido");
+      const previous=a.status;a.status=b.status;
+      if(previous==="completed"&&b.status!=="completed"){
+        db.accounting=db.accounting.filter(x=>x.appointment_id!==a.id);
+      }
+      if(previous!=="completed"&&b.status==="completed"){
+        const service=db.services.find(x=>x.id===a.service_id);
+        if(service&&!db.accounting.some(x=>x.appointment_id===a.id)){
+          db.accounting.push({id:uid(),appointment_id:a.id,date:new Date(a.s-5*36e5).toISOString().slice(0,10),type:"income",amount:service.price,category:"Cita completada",description:`${service.name} - ${a.client_name}`,created:Date.now()});
+        }
+      }
+      await save();return send(res,200,a);
+    }
+    if(m==="DELETE"){if(!admin&&a.status!=="blocked")return bad("Sin permiso",403);db.appointments=db.appointments.filter(x=>x!==a);db.accounting=db.accounting.filter(x=>x.appointment_id!==a.id);await save();return send(res,200,{ok:true})}}
   if(m==="POST"&&p==="/api/blocks"){const tid=admin&&b.tech_id?b.tech_id:mine?.id,s=Date.parse(`${b.date}T${pad(+b.hour)}:00:00-05:00`);
     if(!tid||isNaN(s)||!num(b.hour,0,23))return bad("Datos inválidos");
     const blockError=slotErr(s,60);if(blockError)return bad(blockError);
@@ -195,6 +220,8 @@ async function api(req,res,u){
     db.accounting.push(row);await save();return send(res,200,row);
   }
   if((r=/^\/api\/accounting\/([\w-]+)$/.exec(p))&&m==="DELETE"){
+    const row=db.accounting.find(x=>x.id===r[1]);
+    if(row?.appointment_id)return bad("Este ingreso se gestiona desde la cita. Cambia el estado de la cita para modificarlo.",409);
     const before=db.accounting.length;db.accounting=db.accounting.filter(x=>x.id!==r[1]);
     if(db.accounting.length===before)return bad("No existe",404);
     await save();return send(res,200,{ok:true});

@@ -124,6 +124,7 @@ function Contabilidad() {
     } catch (error) { setMessage({ error: error.message }); }
   };
   const remove = async row => {
+    if (row.appointment_id) { setMessage({ error: "Este ingreso proviene de una cita. Cámbiala a otro estado en Agenda." }); return; }
     if (!confirm("¿Eliminar este movimiento contable?")) return;
     try { await api("/accounting/" + row.id, { method: "DELETE" }); await load(); }
     catch (error) { setMessage({ error: error.message }); }
@@ -146,7 +147,7 @@ function Contabilidad() {
   </form>{message && <div className={`password-feedback ${message.success ? "is-success" : "is-error"}`} role={message.success ? "status" : "alert"}>{message.success || message.error}</div>}</div>
   <div className="card accounting-list"><div className="accounting-list-heading"><b>Movimientos</b><label>Mes <input type="month" value={month} onChange={e => setMonth(e.target.value)} /></label></div>
     {filtered.length === 0 && <p className="mu">No hay movimientos en este mes.</p>}
-    {filtered.map(row => <div className="row accounting-row" key={row.id}><div><b>{row.category}</b>{row.description && <div className="mu">{row.description}</div>}<span className="mu">{row.date}</span></div><div className="inline"><strong className={row.type === "income" ? "income-total" : "expense-total"}>{row.type === "income" ? "+" : "-"}{cop(row.amount)}</strong><button onClick={() => remove(row)}>Eliminar</button></div></div>)}
+    {filtered.map(row => <div className="row accounting-row" key={row.id}><div><b>{row.category}</b>{row.appointment_id && <span className="accounting-cita">Ingreso automático por cita</span>}{row.description && <div className="mu">{row.description}</div>}<span className="mu">{row.date}</span></div><div className="inline"><strong className={row.type === "income" ? "income-total" : "expense-total"}>{row.type === "income" ? "+" : "-"}{cop(row.amount)}</strong><button disabled={!!row.appointment_id} title={row.appointment_id ? "Gestionado desde la cita" : "Eliminar movimiento"} onClick={() => remove(row)}>Eliminar</button></div></div>)}
   </div></>);
 }
 function Cuenta() {

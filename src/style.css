@@ -282,6 +282,7 @@ label { display: block; color: var(--ink); font-size: .88rem; font-weight: 600; 
 .accounting-row > div:first-child { display: grid; }
 .income-total { color: #4d7047; }
 .expense-total { color: #9a4d54; }
+.accounting-cita { width: fit-content; margin-top: 3px; padding: 2px 7px; border-radius: 999px; background: #edf0e7; color: #5d674f; font-size: .72rem; }
 .login-card { box-shadow: 0 16px 50px #3028230c; }
 .login-card .brand { display: inline-block; margin-bottom: 24px; }
 .login-card h2 { font-size: 2rem; }
