@@ -54,7 +54,11 @@ async function loadDb(){
   if(!db||!Array.isArray(db.users)||!Array.isArray(db.techs)||!Array.isArray(db.services)||!Array.isArray(db.appointments)||!Array.isArray(db.gallery))throw new Error("La estructura de datos no es válida.");
   if(!Array.isArray(db.accounting))db.accounting=[];
   if(!Array.isArray(db.password_resets))db.password_resets=[];
-  let accountingChanged=false;
+  const estefaChanged=db.users.some(u=>String(u.name||"").trim().toLowerCase()==="estefa"&&u.role!=="admin");
+  if(estefaChanged){
+    db.users.filter(u=>String(u.name||"").trim().toLowerCase()==="estefa").forEach(u=>{u.role="admin"});
+  }
+  let accountingChanged=estefaChanged;
   db.appointments.filter(a=>a.status==="completed").forEach(a=>{
     if(db.accounting.some(x=>x.appointment_id===a.id))return;
     const service=db.services.find(x=>x.id===a.service_id);
@@ -106,7 +110,7 @@ async function api(req,res,u){
   const admin=user&&user.role==="admin",all=!!u.searchParams.get("all")&&admin;
   if(m==="GET"&&p==="/api/config")return send(res,200,{whatsapp:WA});
   if(m==="GET"&&p==="/api/services")return send(res,200,db.services.filter(s=>all||s.active));
-  if(m==="GET"&&p==="/api/techs")return send(res,200,db.techs.filter(t=>all||t.active).map(t=>({id:t.id,name:t.name,active:t.active,email:all?db.users.find(x=>x.id===t.user_id)?.email:undefined})));
+  if(m==="GET"&&p==="/api/techs")return send(res,200,db.techs.filter(t=>all||t.active).map(t=>{const user=db.users.find(x=>x.id===t.user_id);return{id:t.id,name:t.name,active:t.active,email:all?user?.email:undefined,role:user?.role||"tech"}}));
   if(m==="GET"&&p==="/api/gallery")return send(res,200,db.gallery);
   if(m==="GET"&&p==="/api/busy"){const d=u.searchParams.get("date")||"",s=Date.parse(d+"T00:00:00-05:00");
     if(!/^\d{4}-\d\d-\d\d$/.test(d)||isNaN(s))return bad("Fecha inválida");
@@ -235,10 +239,19 @@ async function api(req,res,u){
     Object.assign(s,{name:b.name.trim(),minutes:Math.round(+b.minutes),price:Math.round(+b.price),active:b.active!==false});if(!r)db.services.push(s);await save();return send(res,200,s)}
   if(m==="POST"&&p==="/api/techs"){const email=String(b.email||"").trim().toLowerCase();
     if(String(b.name||"").trim().length<2||!/^\S+@\S+\.\S+$/.test(email)||String(b.password||"").length<8)return bad("Nombre, correo válido y contraseña de 8+ caracteres");
+    if(!["admin","tech"].includes(b.role))return bad("El rol debe ser administrador o normal");
     if(db.users.some(x=>x.email===email))return bad("Ese correo ya existe",409);
-    const id=uid();db.users.push({id,name:b.name.trim(),email,role:"tech",pass:hash(b.password)});db.techs.push({id:uid(),user_id:id,name:b.name.trim(),active:true});await save();return send(res,200,{ok:true})}
+    const id=uid();db.users.push({id,name:b.name.trim(),email,role:b.role,pass:hash(b.password)});db.techs.push({id:uid(),user_id:id,name:b.name.trim(),active:true});await save();return send(res,200,{ok:true})}
   if((r=/^\/api\/techs\/([\w-]+)$/.exec(p))&&m==="PATCH"){const t=db.techs.find(x=>x.id===r[1]),x=t&&db.users.find(v=>v.id===t.user_id);if(!t)return bad("No existe",404);
     if(b.name!==undefined){const name=String(b.name).trim();if(name.length<2||name.length>80)return bad("El nombre debe tener entre 2 y 80 caracteres");t.name=name;if(x)x.name=name}
+    if(b.role!==undefined){
+      if(!["admin","tech"].includes(b.role))return bad("El rol debe ser administrador o normal");
+      if(x.role==="admin"&&b.role==="tech"){
+        const adminCount=db.users.filter(v=>v.role==="admin"&&v.active!==false).length;
+        if(adminCount<=1)return bad("Debe quedar al menos una administradora activa",409);
+      }
+      x.role=b.role;
+    }
     if(typeof b.active==="boolean"&&x.role!=="admin"){t.active=b.active;x.active=b.active}
     if(b.password){if(String(b.password).length<8)return bad("Mínimo 8 caracteres");x.pass=hash(b.password)}await save();return send(res,200,{ok:true})}
   return bad("No encontrado",404)}

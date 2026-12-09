@@ -70,21 +70,24 @@ function Fila({ s, save }) {
     <button disabled={!changed} onClick={() => save(s.id, { ...v, name: v.name.trim() })}>Guardar cambios</button></div>);
 }
 function Equipo() {
-  const [rows, setR] = useState([]), [n, setN] = useState({ name: "", email: "", password: "" }), [msg, setM] = useState("");
+  const [rows, setR] = useState([]), [n, setN] = useState({ name: "", email: "", password: "", role: "tech" }), [msg, setM] = useState("");
   const load = () => api("/techs?all=1").then(setR); useEffect(() => { load(); }, []);
   const run = async fn => { setM(""); try { await fn(); setM("✅ Listo"); await load(); } catch (e) { setM(e.message); } };
-  return (<><div className="card"><b>Nueva manicurista</b><div className="inline" style={{ marginTop: 8 }}>
+  return (<><div className="card"><b>Nuevo perfil</b><div className="inline" style={{ marginTop: 8 }}>
     <input placeholder="Nombre" value={n.name} onChange={e => setN({ ...n, name: e.target.value })} /><input placeholder="Correo" value={n.email} onChange={e => setN({ ...n, email: e.target.value })} />
-    <input placeholder="Contraseña (8+)" value={n.password} onChange={e => setN({ ...n, password: e.target.value })} /><button className="p" onClick={() => run(async () => { await api("/techs", { method: "POST", body: n }); setN({ name: "", email: "", password: "" }); })}>Crear</button></div></div>
+    <input placeholder="Contraseña (8+)" value={n.password} onChange={e => setN({ ...n, password: e.target.value })} />
+    <select aria-label="Rol del nuevo perfil" value={n.role} onChange={e => setN({ ...n, role: e.target.value })}><option value="tech">Normal</option><option value="admin">Administrador</option></select>
+    <button className="p" onClick={() => run(async () => { await api("/techs", { method: "POST", body: n }); setN({ name: "", email: "", password: "", role: "tech" }); })}>Crear</button></div></div>
     {msg && <div className="msg">{msg}</div>}<div className="card">{rows.map(t => <Tecnica key={t.id} t={t} run={run} />)}</div></>);
 }
 function Tecnica({ t, run }) {
-  const [name, setName] = useState(t.name);
-  useEffect(() => setName(t.name), [t.name]);
-  const changed = name.trim() !== t.name;
+  const [name, setName] = useState(t.name), [role, setRole] = useState(t.role || "tech");
+  useEffect(() => { setName(t.name); setRole(t.role || "tech"); }, [t.name, t.role]);
+  const changed = name.trim() !== t.name || role !== (t.role || "tech");
   return (<div className="row"><div className="team-name-editor">
     <input aria-label={`Nombre de ${t.name}`} value={name} onChange={e => setName(e.target.value)} />
-    <button disabled={!changed || name.trim().length < 2} onClick={() => run(() => api("/techs/" + t.id, { method: "PATCH", body: { name: name.trim() } }))}>Guardar nombre</button>
+    <select aria-label={`Rol de ${t.name}`} value={role} onChange={e => setRole(e.target.value)}><option value="tech">Normal</option><option value="admin">Administrador</option></select>
+    <button disabled={!changed || name.trim().length < 2} onClick={() => run(() => api("/techs/" + t.id, { method: "PATCH", body: { name: name.trim(), role } }))}>Guardar cambios</button>
     <span className="mu">{t.email}</span> {!t.active && <span className="mu">(desactivada)</span>}
   </div><div className="inline">
     <button onClick={() => { const p = prompt("Nueva contraseña (mínimo 8 caracteres):"); p && run(() => api("/techs/" + t.id, { method: "PATCH", body: { password: p } })); }}>Cambiar clave</button>
