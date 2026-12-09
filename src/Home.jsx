@@ -31,9 +31,9 @@ export default function Home() {
     return Date.parse(`${f.date}T${String(hours).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00-05:00`);
   };
   const free = minutes => {
-    const s = ms(minutes), e = s + mins * 6e4;
+    const s = ms(minutes);
     if (new Date(ms(720)).getUTCDay() === 0 || s < Date.now() + 2 * 36e5 || minutes + mins > 1200 || minutes < 360) return false;
-    return (f.tech ? techs.filter(t => t.id === f.tech) : techs).some(t => !busy.some(x => x.tech_id === t.id && x.s < e && x.e > s));
+    return (f.tech ? techs.filter(t => t.id === f.tech) : techs).some(t => !busy.some(x => x.tech_id === t.id && x.s <= s && x.e > s));
   };
   const availableSlots = SLOT_MINUTES.filter(free);
   const occupiedSlots = busy.filter(x => !f.tech || x.tech_id === f.tech).sort((a, b) => a.s - b.s);
@@ -85,7 +85,7 @@ export default function Home() {
       {errors.tech && <p className="field-error">{errors.tech}</p>}
       <label htmlFor="booking-date">Fecha</label><input id="booking-date" type="date" required aria-invalid={!!errors.date} value={f.date} min={new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10)} onChange={e => { set("date", e.target.value); set("h", null); }} />
       {errors.date && <p className="field-error">{errors.date}</p>}
-      {f.date && <><div className="booking-slots" role="group" aria-label="Horarios disponibles cada 30 minutos" aria-invalid={!!errors.slot}><p className="form-note slots-caption">Elige una hora de inicio cada 30 minutos. Cada cita ocupa la duración del servicio.</p>{availableSlots.map(minutes => <button type="button" key={minutes} className={f.h === minutes ? "selected" : ""} onClick={() => set("h", minutes)}>{clock(minutes)}</button>)}
+      {f.date && <><div className="booking-slots" role="group" aria-label="Horarios disponibles cada 30 minutos" aria-invalid={!!errors.slot}><p className="form-note slots-caption">Inicios cada 30 minutos. Se bloquean los inicios dentro de una cita; las duraciones pueden solaparse.</p>{availableSlots.map(minutes => <button type="button" key={minutes} className={f.h === minutes ? "selected" : ""} onClick={() => set("h", minutes)}>{clock(minutes)}</button>)}
         {errors.slot && <p className="field-error slot-error" role="alert">{errors.slot}</p>}
         {availableSlots.length === 0 && <p className="form-note">No hay horarios disponibles ese día. Prueba otra fecha o servicio.</p>}</div>
         {occupiedSlots.length > 0 && <p className="form-note booking-busy-note">Horarios ocupados: {occupiedSlots.map(slot => `${techs.find(t => t.id === slot.tech_id)?.name || "Manicurista"} ${clockAt(slot.s)}–${clockAt(slot.e)}`).join(" · ")}</p>}</>}

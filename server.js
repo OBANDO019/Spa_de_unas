@@ -109,6 +109,7 @@ function slotErr(s,mins){const n=Date.now();if(!(s>n+2*36e5&&s<n+60*864e5))retur
   const b=bog(s),m=b.getUTCHours()*60+b.getUTCMinutes(),e=m+mins;
   if(b.getUTCDay()===0||m<360||e>1200||m%30)return"Horario fuera de atención (todos los días 6:00-20:00; los inicios son cada 30 minutos).";return null}
 const taken=(tid,s,e)=>db.appointments.some(a=>a.tech_id===tid&&a.status!=="cancelled"&&a.s<e&&a.e>s);
+const startTaken=(tid,s)=>db.appointments.some(a=>a.tech_id===tid&&a.status!=="cancelled"&&a.s<=s&&a.e>s);
 const STAT=["pending","confirmed","completed","no_show","cancelled"];
 const num=(v,min,max)=>Number.isFinite(+v)&&+v>=min&&+v<=max;
 async function api(req,res,u){
@@ -181,8 +182,8 @@ async function api(req,res,u){
     }
     let t=b.tech_id?db.techs.find(x=>x.id===b.tech_id&&x.active):null;
     if(b.tech_id&&!t)return bad("Manicurista no válida");
-    if(!t){const c=db.techs.filter(x=>x.active&&!taken(x.id,s,e));t=c[Math.floor(Math.random()*c.length)]}
-    if(!t||taken(t.id,s,e))return bad("Ese horario se acaba de ocupar. Elige otro.",409);
+    if(!t){const c=db.techs.filter(x=>x.active&&!startTaken(x.id,s));t=c[Math.floor(Math.random()*c.length)]}
+    if(!t||startTaken(t.id,s))return bad("Ese horario se acaba de ocupar. Elige otro.",409);
     const a={id:uid(),tech_id:t.id,service_id:sv.id,s,e,client_name:name,client_phone:phone,notes,status:"pending",created:Date.now()};
     db.appointments.push(a);await save();return send(res,200,{id:a.id,tech:t.name,service:sv.name})}
   if(m==="POST"&&p==="/api/login"){
