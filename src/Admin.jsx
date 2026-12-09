@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, cop, fmt } from "./api.js";
+import logo from "./assets/daniela-ramirez-nails-logo.jpeg";
 const ST = { pending: "Pendiente", confirmed: "Confirmada", completed: "Completada", no_show: "No asistió", cancelled: "Cancelada", blocked: "Bloqueo" };
 export default function Admin() {
   const [u, setU] = useState(undefined);
@@ -11,16 +12,16 @@ export default function Admin() {
 function Login({ onOk }) {
   const [e, setE] = useState(""), [p, setP] = useState(""), [err, setErr] = useState("");
   const go = async ev => { ev.preventDefault(); try { await api("/login", { method: "POST", body: { email: e, password: p } }); onOk(await api("/me")); } catch (x) { setErr(x.message); } };
-  return (<form className="card login-card" onSubmit={go} style={{ maxWidth: 360, margin: "40px auto" }}><a className="brand" href="/">lumi<span>nails</span></a><h2>Qué bueno verte.</h2><p className="mu">Ingresa a tu espacio de trabajo.</p>
+  return (<form className="card login-card" onSubmit={go} style={{ maxWidth: 360, margin: "40px auto" }}><a className="brand brand-logo" href="/" aria-label="Daniela Ramirez Nails"><img src={logo} alt="Daniela Ramirez Nails" /></a><h2>Qué bueno verte.</h2><p className="mu">Ingresa a tu espacio de trabajo.</p>
     <input type="email" placeholder="Correo" value={e} onChange={x => setE(x.target.value)} /><input type="password" placeholder="Contraseña" value={p} onChange={x => setP(x.target.value)} />
     <button className="p" type="submit">Entrar</button>{err && <div className="msg">{err}</div>}<p><a href="/forgot-password">¿Olvidaste tu contraseña?</a></p><p><a href="/">← Volver al sitio</a></p></form>);
 }
 function Panel({ u, out }) {
   const [tab, setTab] = useState("agenda"), adm = u.role === "admin";
-  const T = [["agenda", "Agenda"], ["galeria", "Galería"], ...(adm ? [["servicios", "Servicios"], ["equipo", "Equipo"]] : []), ["cuenta", "Cuenta"]];
+  const T = [["agenda", "Agenda"], ["galeria", "Galería"], ...(adm ? [["servicios", "Servicios"], ["equipo", "Equipo"], ["contabilidad", "Contabilidad"]] : []), ["cuenta", "Cuenta"]];
   return (<div className="admin-page"><div className="admin-topbar"><div><p className="eyebrow">Lumi Nails · Administración</p><h1>Hola, {u.name}</h1></div><div className="admin-actions"><a href="/">Ver sitio ↗</a><button onClick={out}>Salir</button></div></div>
     <div className="tabs">{T.map(([k, n]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{n}</button>)}</div>
-    {tab === "agenda" && <Agenda adm={adm} />}{tab === "galeria" && <Galeria adm={adm} />}{tab === "servicios" && <Servicios />}{tab === "equipo" && <Equipo />}{tab === "cuenta" && <Cuenta />}</div>);
+    {tab === "agenda" && <Agenda adm={adm} />}{tab === "galeria" && <Galeria adm={adm} />}{tab === "servicios" && <Servicios />}{tab === "equipo" && <Equipo />}{tab === "contabilidad" && <Contabilidad />}{tab === "cuenta" && <Cuenta />}</div>);
 }
 function Agenda({ adm }) {
   const [rows, setR] = useState([]), [techs, setT] = useState([]), [f, setF] = useState(""), [past, setPast] = useState(false), [b, setB] = useState({ tech: "", date: "", h: "9" }), [err, setE] = useState("");
@@ -32,7 +33,7 @@ function Agenda({ adm }) {
   return (<>
     <div className="card"><b>Bloquear 1 hora</b><div className="inline" style={{ marginTop: 8 }}>
       {adm && <select value={b.tech} onChange={e => setB({ ...b, tech: e.target.value })}>{techs.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>}
-      <input type="date" value={b.date} onChange={e => setB({ ...b, date: e.target.value })} /><input type="number" min="9" max="17" value={b.h} onChange={e => setB({ ...b, h: e.target.value })} style={{ width: 70 }} />
+      <input type="date" value={b.date} onChange={e => setB({ ...b, date: e.target.value })} /><input type="number" min="6" max="20" value={b.h} onChange={e => setB({ ...b, h: e.target.value })} style={{ width: 70 }} />
       <button disabled={!b.date} onClick={() => act(() => api("/blocks", { method: "POST", body: { tech_id: b.tech, date: b.date, hour: +b.h } }))}>Bloquear</button></div></div>
     <div className="inline" style={{ marginBottom: 8 }}>{adm && <select value={f} onChange={e => setF(e.target.value)}><option value="">Todas las manicuristas</option>{techs.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}</select>}
       <label><input type="checkbox" checked={past} onChange={e => setPast(e.target.checked)} style={{ width: "auto", margin: "0 6px 0 0" }} />Incluir pasadas</label></div>
@@ -107,6 +108,46 @@ function Galeria({ adm }) {
   };
   return (<><div className="card"><b>Subir foto de un diseño</b> <span className="mu">(PNG, JPG o WEBP, máx. 3 MB)</span><input type="file" accept="image/png,image/jpeg,image/webp" onChange={up} /></div>{msg && <div className="msg">{msg}</div>}
     <div className="grid gal">{g.map(x => <div key={x.id}><img src={x.url} alt={x.title} />{adm && <button disabled={deleting === x.id} onClick={() => remove(x)}>{deleting === x.id ? "Eliminando…" : "Eliminar imagen"}</button>}</div>)}</div></>);
+}
+function Contabilidad() {
+  const [rows, setRows] = useState([]), [month, setMonth] = useState(new Date().toISOString().slice(0, 7));
+  const [form, setForm] = useState({ date: new Date().toISOString().slice(0, 10), type: "income", amount: "", category: "", description: "" });
+  const [message, setMessage] = useState(null);
+  const load = () => api("/accounting").then(setRows);
+  useEffect(() => { load(); }, []);
+  const save = async e => {
+    e.preventDefault(); setMessage(null);
+    try {
+      await api("/accounting", { method: "POST", body: form });
+      setForm({ date: new Date().toISOString().slice(0, 10), type: "income", amount: "", category: "", description: "" });
+      setMessage({ success: "Movimiento registrado." }); await load();
+    } catch (error) { setMessage({ error: error.message }); }
+  };
+  const remove = async row => {
+    if (!confirm("¿Eliminar este movimiento contable?")) return;
+    try { await api("/accounting/" + row.id, { method: "DELETE" }); await load(); }
+    catch (error) { setMessage({ error: error.message }); }
+  };
+  const filtered = rows.filter(row => row.date.startsWith(month));
+  const income = filtered.filter(row => row.type === "income").reduce((sum, row) => sum + Number(row.amount), 0);
+  const expense = filtered.filter(row => row.type === "expense").reduce((sum, row) => sum + Number(row.amount), 0);
+  return (<><div className="accounting-summary">
+    <div><span>Ingresos del mes</span><strong className="income-total">{cop(income)}</strong></div>
+    <div><span>Gastos del mes</span><strong className="expense-total">{cop(expense)}</strong></div>
+    <div><span>Saldo neto</span><strong>{cop(income - expense)}</strong></div>
+  </div>
+  <div className="card accounting-form-card"><b>Registrar movimiento</b><form className="accounting-form" onSubmit={save}>
+    <div><label htmlFor="accounting-date">Fecha</label><input id="accounting-date" type="date" required value={form.date} onChange={e => setForm({ ...form, date: e.target.value })} /></div>
+    <div><label htmlFor="accounting-type">Tipo</label><select id="accounting-type" value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}><option value="income">Ingreso</option><option value="expense">Gasto</option></select></div>
+    <div><label htmlFor="accounting-amount">Monto</label><input id="accounting-amount" type="number" min="1" max="1000000000" required value={form.amount} onChange={e => setForm({ ...form, amount: e.target.value })} /></div>
+    <div><label htmlFor="accounting-category">Categoría</label><input id="accounting-category" maxLength={60} required placeholder="Ej. Insumos, servicio" value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} /></div>
+    <div className="accounting-description"><label htmlFor="accounting-description">Descripción <span className="optional">(opcional)</span></label><input id="accounting-description" maxLength={300} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} /></div>
+    <button className="p" type="submit">Agregar movimiento</button>
+  </form>{message && <div className={`password-feedback ${message.success ? "is-success" : "is-error"}`} role={message.success ? "status" : "alert"}>{message.success || message.error}</div>}</div>
+  <div className="card accounting-list"><div className="accounting-list-heading"><b>Movimientos</b><label>Mes <input type="month" value={month} onChange={e => setMonth(e.target.value)} /></label></div>
+    {filtered.length === 0 && <p className="mu">No hay movimientos en este mes.</p>}
+    {filtered.map(row => <div className="row accounting-row" key={row.id}><div><b>{row.category}</b>{row.description && <div className="mu">{row.description}</div>}<span className="mu">{row.date}</span></div><div className="inline"><strong className={row.type === "income" ? "income-total" : "expense-total"}>{row.type === "income" ? "+" : "-"}{cop(row.amount)}</strong><button onClick={() => remove(row)}>Eliminar</button></div></div>)}
+  </div></>);
 }
 function Cuenta() {
   const [oldPassword, setOldPassword] = useState(""), [newPassword, setNewPassword] = useState("");
