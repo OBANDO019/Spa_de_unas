@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, cop, fmt } from "./api.js";
-import logo from "./assets/daniela-ramirez-nails-logo.jpeg";
+import logo from "./assets/daniela-ramirez-nails-logo-transparent.png";
 const ST = { pending: "Pendiente", confirmed: "Confirmada", completed: "Completada", no_show: "No asistió", cancelled: "Cancelada", blocked: "Bloqueo" };
 export default function Admin() {
   const [u, setU] = useState(undefined);
@@ -12,14 +12,14 @@ export default function Admin() {
 function Login({ onOk }) {
   const [e, setE] = useState(""), [p, setP] = useState(""), [err, setErr] = useState("");
   const go = async ev => { ev.preventDefault(); try { await api("/login", { method: "POST", body: { email: e, password: p } }); onOk(await api("/me")); } catch (x) { setErr(x.message); } };
-  return (<form className="card login-card" onSubmit={go} style={{ maxWidth: 360, margin: "40px auto" }}><a className="brand brand-logo" href="/" aria-label="Daniela Ramirez Nails"><img src={logo} alt="Daniela Ramirez Nails" /></a><h2>Qué bueno verte.</h2><p className="mu">Ingresa a tu espacio de trabajo.</p>
+  return (<form className="card login-card" onSubmit={go} style={{ maxWidth: 360, margin: "40px auto" }}><a className="brand brand-logo" href="/" aria-label="Daniela Ramirez Nails Art"><img src={logo} alt="Daniela Ramirez Nails Art" /></a><h2>Qué bueno verte.</h2><p className="mu">Ingresa a tu espacio de trabajo.</p>
     <input type="email" placeholder="Correo" value={e} onChange={x => setE(x.target.value)} /><input type="password" placeholder="Contraseña" value={p} onChange={x => setP(x.target.value)} />
     <button className="p" type="submit">Entrar</button>{err && <div className="msg">{err}</div>}<p><a href="/forgot-password">¿Olvidaste tu contraseña?</a></p><p><a href="/">← Volver al sitio</a></p></form>);
 }
 function Panel({ u, out }) {
   const [tab, setTab] = useState("agenda"), adm = u.role === "admin";
   const T = [["agenda", "Agenda"], ["galeria", "Galería"], ...(adm ? [["servicios", "Servicios"], ["equipo", "Equipo"], ["contabilidad", "Contabilidad"]] : []), ["cuenta", "Cuenta"]];
-  return (<div className="admin-page"><div className="admin-topbar"><div><p className="eyebrow">Lumi Nails · Administración</p><h1>Hola, {u.name}</h1></div><div className="admin-actions"><a href="/">Ver sitio ↗</a><button onClick={out}>Salir</button></div></div>
+  return (<div className="admin-page"><div className="admin-topbar"><div><p className="eyebrow">Daniela Ramirez Nails Art · Administración</p><h1>Hola, {u.name}</h1></div><div className="admin-actions"><a href="/">Ver sitio ↗</a><button onClick={out}>Salir</button></div></div>
     <div className="tabs">{T.map(([k, n]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{n}</button>)}</div>
     {tab === "agenda" && <Agenda adm={adm} />}{tab === "galeria" && <Galeria adm={adm} />}{tab === "servicios" && <Servicios />}{tab === "equipo" && <Equipo />}{tab === "contabilidad" && <Contabilidad />}{tab === "cuenta" && <Cuenta />}</div>);
 }
@@ -28,7 +28,7 @@ function Agenda({ adm }) {
   const load = () => api("/appointments").then(setR);
   useEffect(() => { load(); api("/techs").then(t => { setT(t); setB(x => ({ ...x, tech: t[0]?.id || "" })); }); }, []);
   const act = async (fn) => { setE(""); try { await fn(); await load(); } catch (e) { setE(e.message); } };
-  const wa = r => { const savedPhone = String(r.client_phone || "").trim(); let n = savedPhone.replace(/\D/g, ""); if (!savedPhone.startsWith("+") && n.length === 10) n = "57" + n; return `https://wa.me/${n}?text=${encodeURIComponent(`Hola ${r.client_name}, te recordamos tu cita de ${r.service} el ${fmt(r.s)} en Lumi Nails. ¿Nos confirmas? 💅`)}`; };
+  const wa = r => { const savedPhone = String(r.client_phone || "").trim(); let n = savedPhone.replace(/\D/g, ""); if (!savedPhone.startsWith("+") && n.length === 10) n = "57" + n; return `https://wa.me/${n}?text=${encodeURIComponent(`Hola ${r.client_name}, te recordamos tu cita de ${r.service} el ${fmt(r.s)} en Daniela Ramirez Nails Art. ¿Nos confirmas? 💅`)}`; };
   const list = rows.filter(r => (!f || r.tech_id === f) && (past || r.e > Date.now()));
   return (<>
     <div className="card"><b>Bloquear 1 hora</b><div className="inline" style={{ marginTop: 8 }}>

@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { api } from "./api.js";
+import logo from "./assets/daniela-ramirez-nails-logo-transparent.png";
 
 function RecoveryFrame({ eyebrow, title, description, children }) {
   return <div className="recovery-page">
-    <a className="brand recovery-brand" href="/">lumi<span>nails</span></a>
+    <a className="brand brand-logo recovery-brand" href="/" aria-label="Daniela Ramirez Nails Art"><img src={logo} alt="Daniela Ramirez Nails Art" /></a>
     <section className="recovery-card">
       <p className="eyebrow">{eyebrow}</p>
       <h1>{title}</h1>

@@ -1,4 +1,4 @@
-# Lumi Nails Studio
+# Daniela Ramirez Nails Art
 
 Aplicación React + Node. Instala Node.js LTS y ejecuta `INICIAR-WINDOWS.bat` (Windows) o `INICIAR-MAC.command` (Mac).
 Se abre en http://localhost:3000 · Panel: http://localhost:3000/admin
@@ -10,7 +10,7 @@ Para desarrollo, `npm run dev` inicia la API y Vite; abre la dirección que Vite
 - Catálogo, galería y reserva online, con validación de horarios disponibles en el servidor.
 - WhatsApp con selector de país y prefijo automático (Colombia predeterminado), validación internacional del teléfono y nombres sin números.
 - Reglas: todos los días, 6:00-20:00; almuerzo 13:00-14:00; anticipación mínima 2 horas y máximo 60 días. Zona horaria Colombia.
-- Datos del negocio: Daniela Ramirez Nails, WhatsApp 3196557772 y dirección Cl. 120 #49c 21, Pablovi, Medellín, Antioquia.
+- Datos del negocio: Daniela Ramirez Nails Art, WhatsApp 3023997470 y dirección Cl. 120 #49c 21, Pablovi, Medellín, Antioquia.
 - Ubicación con enlace y mapa de Google Maps.
 - Contabilidad administrativa para registrar ingresos, gastos y saldo mensual.
 - Panel con contraseñas protegidas con scrypt, sesión en cookie HttpOnly y límite de intentos.

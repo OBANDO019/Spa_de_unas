@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, cop } from "./api.js";
 import { getCountries, getCountryCallingCode, parsePhoneNumberFromString } from "libphonenumber-js";
-import logo from "./assets/daniela-ramirez-nails-logo.jpeg";
+import logo from "./assets/daniela-ramirez-nails-logo-transparent.png";
 const HRS = [6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17, 18, 19, 20];
 const ADDRESS = "Cl. 120 #49c 21, Pablovi, Medellín, Santa Cruz, Medellín, Antioquia, Colombia";
 const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(ADDRESS);
@@ -41,26 +41,26 @@ export default function Home() {
     setW(true); setMsg(null);
     try {
       const r = await api("/book", { method: "POST", body: { service_id: f.svc, tech_id: f.tech || null, start: new Date(ms(f.h)).toISOString(), name, phone, notes } });
-      const txt = `Hola Lumi Nails, soy ${name}. Reservé ${r.service} con ${r.tech} el ${f.date} a las ${f.h}:00.`;
+      const txt = `Hola Daniela Ramirez Nails Art, soy ${name}. Reservé ${r.service} con ${r.tech} el ${f.date} a las ${f.h}:00.`;
       set("h", null); setMsg({ ok: 1, r, txt });
     } catch (e) { setMsg({ err: e.message }); }
     setW(false); loadBusy();
   };
   return (<div className="home-page">
-    <header className="site-header"><a className="brand brand-logo" href="/" aria-label="Daniela Ramirez Nails"><img src={logo} alt="Daniela Ramirez Nails" /></a><nav aria-label="Navegación principal"><a href="#servicios">Servicios</a>{gal.length > 0 && <a href="#galeria">Diseños</a>}<a href="#ubicacion">Ubicación</a></nav><div className="header-actions"><a className="team-access" href="/admin">Acceso al equipo</a><a className="header-booking" href="#reservar">Reservar <span>↗</span></a></div></header>
+    <header className="site-header"><a className="brand brand-logo" href="/" aria-label="Daniela Ramirez Nails Art"><img src={logo} alt="Daniela Ramirez Nails Art" /></a><nav aria-label="Navegación principal"><a href="#servicios">Servicios</a>{gal.length > 0 && <a href="#galeria">Diseños</a>}<a href="#ubicacion">Ubicación</a></nav><div className="header-actions"><a className="team-access" href="/admin">Acceso al equipo</a><a className="header-booking" href="#reservar">Reservar <span>↗</span></a></div></header>
     <section className="hero">
       <div className="hero-copy"><p className="eyebrow">Estudio de uñas · Medellín</p><h1>Manicure y<br />diseños <em>a tu manera.</em></h1>
         <p className="hero-intro">Manicure, acrílico, gel y nail art en Medellín. Atención con cita previa.</p>
         <div className="hero-actions"><a className="button-primary" href="#reservar">Agendar cita <span>↗</span></a><a className="text-link" href="#servicios">Conocer servicios</a></div>
         <p className="hero-note">Todos los días · 6:00 a. m. – 8:00 p. m.</p></div>
-      <div className="hero-visual">{gal[0] ? <img src={gal[0].url} alt={gal[0].title || "Diseño de uñas de Lumi Nails"} /> : <div className="hero-placeholder"><span>lumi</span><small>Nails Studio · Envigado</small></div>}
-        <div className="photo-caption"><span>Diseños del estudio</span><b>Daniela Ramirez Nails</b></div></div>
+      <div className="hero-visual">{gal[0] ? <img src={gal[0].url} alt={gal[0].title || "Diseño de uñas de Daniela Ramirez Nails Art"} /> : <div className="hero-placeholder"><span>Daniela Ramirez</span><small>Nails Art</small></div>}
+        <div className="photo-caption"><span>Diseños del estudio</span><b>Daniela Ramirez Nails Art</b></div></div>
     </section>
     <section className="services-section" id="servicios"><div className="section-heading"><div><p className="eyebrow">Servicios</p><h2>Manos cuidadas,<br /><em>como te gustan.</em></h2></div><p>Consulta duración y precios. Si necesitas ayuda para elegir, pregúntanos al reservar.</p></div>
     <div className="services-grid">{svcs.map((s, i) => <article className="service-card" key={s.id}><span className="service-number">{String(i + 1).padStart(2, "0")}</span><h3>{s.name}</h3><div className="service-meta"><span>{s.minutes} min</span><strong>{cop(s.price)}</strong></div></article>)}</div></section>
     {gal.length > 0 && <section className="gallery-section" id="galeria"><div className="section-heading"><div><p className="eyebrow">Galería</p><h2>Diseños<br /><em>recientes.</em></h2></div><p>Una muestra de los trabajos del estudio. Puedes traer una referencia para tu cita.</p></div>
       <div className={`gallery-grid gallery-grid-${Math.min(gal.length, 3)}`}>{gal.map((g, i) => <figure className={`gallery-item gallery-item-${i % 3}`} key={g.id}><img src={g.url} alt={g.title || "Diseño de uñas"} loading="lazy" /><figcaption>{!g.title || g.title.toLowerCase() === "images" || /^[a-f0-9-]{20,}$/i.test(g.title) ? "Diseño de uñas" : g.title}</figcaption></figure>)}</div></section>}
-    <section className="booking-section" id="reservar"><div className="booking-copy"><p className="eyebrow">Reservas</p><h2>Agenda<br />tu cita.</h2><p>Elige el servicio y el horario que prefieras. Estamos disponibles todos los días.</p><div className="booking-hours"><span>Horario del estudio</span><strong>Todos los días · 6:00 a. m. – 8:00 p. m.</strong><a className="booking-whatsapp" href="https://wa.me/573196557772" target="_blank" rel="noreferrer">WhatsApp · 3196557772</a></div></div>
+    <section className="booking-section" id="reservar"><div className="booking-copy"><p className="eyebrow">Reservas</p><h2>Agenda<br />tu cita.</h2><p>Elige el servicio y el horario que prefieras. Estamos disponibles todos los días.</p><div className="booking-hours"><span>Horario del estudio</span><strong>Todos los días · 6:00 a. m. – 8:00 p. m.</strong><a className="booking-whatsapp" href="https://wa.me/573023997470" target="_blank" rel="noreferrer">WhatsApp · 3023997470</a></div></div>
     <form className="booking-form" onSubmit={book}>
       <label htmlFor="booking-service">Servicio</label><select id="booking-service" required value={f.svc} aria-invalid={!!errors.svc} onChange={e => { set("svc", e.target.value); set("h", null); }}>{svcs.map(s => <option key={s.id} value={s.id}>{s.name} · {s.minutes} min · {cop(s.price)}</option>)}</select>
       {errors.svc && <p className="field-error">{errors.svc}</p>}
@@ -89,9 +89,9 @@ export default function Home() {
       <p className="form-note">Tus datos se usan únicamente para gestionar tu cita.</p>
     </form></section>
     <section className="location-section" id="ubicacion">
-      <div className="location-copy"><p className="eyebrow">Ubicación</p><h2>Visítanos en<br /><em>Medellín.</em></h2><address>{ADDRESS}</address><div className="location-actions"><a className="button-primary" href={MAP_URL} target="_blank" rel="noreferrer">Abrir en Google Maps <span>↗</span></a><a className="text-link" href="https://wa.me/573196557772" target="_blank" rel="noreferrer">Escribir por WhatsApp · 3196557772</a></div></div>
-      <div className="map-card"><iframe title="Mapa de Daniela Ramirez Nails" loading="lazy" referrerPolicy="no-referrer-when-downgrade" src={"https://www.google.com/maps?q=" + encodeURIComponent(ADDRESS) + "&output=embed"} /></div>
+      <div className="location-copy"><p className="eyebrow">Ubicación</p><h2>Visítanos en<br /><em>Medellín.</em></h2><address>{ADDRESS}</address><div className="location-actions"><a className="button-primary" href={MAP_URL} target="_blank" rel="noreferrer">Abrir en Google Maps <span>↗</span></a><a className="text-link" href="https://wa.me/573023997470" target="_blank" rel="noreferrer">Escribir por WhatsApp · 3023997470</a></div></div>
+      <div className="map-card"><iframe title="Mapa de Daniela Ramirez Nails Art" loading="lazy" referrerPolicy="no-referrer-when-downgrade" src={"https://www.google.com/maps?q=" + encodeURIComponent(ADDRESS) + "&output=embed"} /></div>
     </section>
-    <footer className="site-footer"><a className="brand brand-logo" href="/" aria-label="Daniela Ramirez Nails"><img src={logo} alt="Daniela Ramirez Nails" /></a><span>Daniela Ramirez Nails · Medellín, Antioquia</span></footer>
+    <footer className="site-footer"><a className="brand brand-logo" href="/" aria-label="Daniela Ramirez Nails Art"><img src={logo} alt="Daniela Ramirez Nails Art" /></a><span>Daniela Ramirez Nails Art · Medellín, Antioquia</span></footer>
   </div>);
 }

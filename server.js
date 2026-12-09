@@ -4,7 +4,7 @@ const {parsePhoneNumberFromString}=require("libphonenumber-js");
 const {createClient}=require("@supabase/supabase-js");
 require("dotenv").config({path:path.join(__dirname,".env")});
 const nodemailer=require("nodemailer");
-const PORT=+process.env.PORT||3000,WA=process.env.WHATSAPP||"573196557772";
+const PORT=+process.env.PORT||3000,WA=process.env.WHATSAPP||"573023997470";
 const APP_URL=(process.env.APP_URL||process.env.RENDER_EXTERNAL_URL||"http://localhost:3000").replace(/\/+$/,"");
 const SUPABASE_URL=String(process.env.SUPABASE_URL||"").replace(/\/+$/,"");
 const SUPABASE_SERVICE_ROLE_KEY=String(process.env.SUPABASE_SERVICE_ROLE_KEY||"");
@@ -112,7 +112,7 @@ async function api(req,res,u){
     db.password_resets.push({id:uid(),user_id:account.id,token_hash:tokenHash,expires_at:Date.now()+30*60e3});await save();
     const transporter=nodemailer.createTransport({host:smtp.host,port:smtp.port,secure:smtp.secure,auth:{user:smtp.user,pass:smtp.pass},connectionTimeout:10000,greetingTimeout:10000,socketTimeout:15000});
     const recoveryLink=resetUrl(token);
-    transporter.sendMail({from:smtp.from,to:account.email,subject:"Recupera el acceso a Lumi Nails",
+    transporter.sendMail({from:smtp.from,to:account.email,subject:"Recupera el acceso a Daniela Ramirez Nails Art",
       text:`Recibimos una solicitud para cambiar la contraseña de tu cuenta. Usa este enlace antes de 30 minutos: ${recoveryLink}\n\nSi no solicitaste este cambio, ignora este correo.`,
       html:`<p>Recibimos una solicitud para cambiar la contraseña de tu cuenta.</p><p><a href="${recoveryLink}">Crear una nueva contraseña</a></p><p>El enlace vence en 30 minutos. Si no solicitaste este cambio, ignora este correo.</p>`})
       .then(()=>transporter.close(),async e=>{
@@ -226,7 +226,7 @@ async function start(){
     await loadDb();
     http.createServer(async(req,res)=>{try{const u=new URL(req.url,"http://x");if(u.pathname.startsWith("/api/"))await api(req,res,u);else serve(req,res,u)}
       catch(e){console.error("Error al procesar solicitud:",e.message);if(!res.headersSent)send(res,400,{error:e.message==="grande"?"Archivo muy grande":"Solicitud inválida"});else res.end()}})
-     .listen(PORT,()=>console.log("Lumi Nails funcionando en http://localhost:"+PORT));
-  }catch(e){console.error("No se pudo iniciar Lumi Nails:",e.message);process.exitCode=1}
+     .listen(PORT,()=>console.log("Daniela Ramirez Nails Art funcionando en http://localhost:"+PORT));
+  }catch(e){console.error("No se pudo iniciar Daniela Ramirez Nails Art:",e.message);process.exitCode=1}
 }
 start();
