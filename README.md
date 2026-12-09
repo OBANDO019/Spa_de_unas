@@ -9,7 +9,7 @@ Para desarrollo, `npm run dev` inicia la API y Vite; abre la dirección que Vite
 ## Qué incluye
 - Catálogo, galería y reserva online, con validación de horarios disponibles en el servidor.
 - WhatsApp con selector de país y prefijo automático (Colombia predeterminado), validación internacional del teléfono y nombres sin números.
-- Reglas: todos los días, 6:00-20:00; almuerzo 13:00-14:00; anticipación mínima 2 horas y máximo 60 días. Zona horaria Colombia.
+- Reglas: todos los días, 6:00-20:00; inicios cada 30 minutos; anticipación mínima 2 horas y máximo 60 días. Zona horaria Colombia.
 - Datos del negocio: Daniela Ramirez Nails Art, WhatsApp 3023997470 y dirección Cl. 120 #49c 21, Pablovi, Medellín, Antioquia.
 - Ubicación con enlace y mapa de Google Maps.
 - Contabilidad administrativa para registrar ingresos, gastos y saldo mensual.
