@@ -4,6 +4,10 @@ import { getCountries, getCountryCallingCode, parsePhoneNumberFromString } from 
 import logo from "./assets/daniela-ramirez-nails-logo-transparent.png";
 const SLOT_MINUTES = Array.from({ length: 29 }, (_, i) => 360 + i * 30);
 const clock = minutes => `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, "0")}`;
+const clockAt = timestamp => {
+  const local = new Date(timestamp - 5 * 36e5);
+  return clock(local.getUTCHours() * 60 + local.getUTCMinutes());
+};
 const ADDRESS = "Cl. 120 #49c 21, Pablovi, Medellín, Santa Cruz, Medellín, Antioquia, Colombia";
 const MAP_URL = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(ADDRESS);
 const countryNames = new Intl.DisplayNames(["es"], { type: "region" });
@@ -31,6 +35,8 @@ export default function Home() {
     if (new Date(ms(720)).getUTCDay() === 0 || s < Date.now() + 2 * 36e5 || minutes + mins > 1200 || minutes < 360) return false;
     return (f.tech ? techs.filter(t => t.id === f.tech) : techs).some(t => !busy.some(x => x.tech_id === t.id && x.s < e && x.e > s));
   };
+  const availableSlots = SLOT_MINUTES.filter(free);
+  const occupiedSlots = busy.filter(x => !f.tech || x.tech_id === f.tech).sort((a, b) => a.s - b.s);
   const book = async event => {
     event.preventDefault();
     if (submitting.current) return;
@@ -79,9 +85,10 @@ export default function Home() {
       {errors.tech && <p className="field-error">{errors.tech}</p>}
       <label htmlFor="booking-date">Fecha</label><input id="booking-date" type="date" required aria-invalid={!!errors.date} value={f.date} min={new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 10)} onChange={e => { set("date", e.target.value); set("h", null); }} />
       {errors.date && <p className="field-error">{errors.date}</p>}
-      {f.date && <div className="booking-slots" role="group" aria-label="Horarios disponibles cada 30 minutos" aria-invalid={!!errors.slot}><p className="form-note slots-caption">Elige la hora de inicio cada 30 minutos. La cita ocupa la duración del servicio; las horas que se superponen aparecen deshabilitadas.</p>{SLOT_MINUTES.map(minutes => <button type="button" key={minutes} className={f.h === minutes ? "selected" : ""} disabled={!free(minutes)} onClick={() => set("h", minutes)}>{clock(minutes)}</button>)}
+      {f.date && <><div className="booking-slots" role="group" aria-label="Horarios disponibles cada 30 minutos" aria-invalid={!!errors.slot}><p className="form-note slots-caption">Elige una hora de inicio cada 30 minutos. Cada cita ocupa la duración del servicio.</p>{availableSlots.map(minutes => <button type="button" key={minutes} className={f.h === minutes ? "selected" : ""} onClick={() => set("h", minutes)}>{clock(minutes)}</button>)}
         {errors.slot && <p className="field-error slot-error" role="alert">{errors.slot}</p>}
-        {SLOT_MINUTES.every(minutes => !free(minutes)) && <p className="form-note">No hay horarios disponibles ese día. Prueba otra fecha o servicio.</p>}</div>}
+        {availableSlots.length === 0 && <p className="form-note">No hay horarios disponibles ese día. Prueba otra fecha o servicio.</p>}</div>
+        {occupiedSlots.length > 0 && <p className="form-note booking-busy-note">Horarios ocupados: {occupiedSlots.map(slot => `${techs.find(t => t.id === slot.tech_id)?.name || "Manicurista"} ${clockAt(slot.s)}–${clockAt(slot.e)}`).join(" · ")}</p>}</>}
       <div className="booking-fields"><div><label htmlFor="booking-name">Tu nombre</label><input id="booking-name" placeholder="¿Cómo te llamas?" required minLength={2} maxLength={80} autoComplete="name" aria-invalid={!!errors.name} aria-describedby={errors.name ? "booking-name-error" : undefined} value={f.name} onChange={e => set("name", e.target.value.replace(/[^\p{L}\p{M}\s.'’-]/gu, ""))} />
           {errors.name && <p className="field-error" id="booking-name-error">{errors.name}</p>}</div>
         <div><label htmlFor="booking-phone-country">WhatsApp</label><div className="phone-input-group">
